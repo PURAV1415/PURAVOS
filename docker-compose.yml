@@ -1,0 +1,81 @@
+# ===========================================================================
+# PURAV.OS — full local/production-like stack:
+#   mysql (8.4)  →  backend (Spring Boot 4, prod profile)  →  frontend (Nginx + SPA)
+#
+# Usage:
+#   Copy-Item .env.example .env   # then edit every placeholder
+#   docker compose up -d --build
+#   open http://localhost:3000          (portfolio)
+#   open http://localhost:3000/admin    (admin dashboard)
+#   open http://localhost:8080/swagger-ui.html (API docs, if API_DOCS_ENABLED=true)
+# ===========================================================================
+
+name: purav-os
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-purav_os}
+      MYSQL_USER: ${MYSQL_USER:-purav}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # Exposed on the host only for inspection/debugging; the backend reaches MySQL
+      # over the private Compose network at mysql:3306.
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - purav-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+      DB_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-purav_os}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
+      DB_USERNAME: ${MYSQL_USER:-purav}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      # First-admin bootstrap: used only while the admins table is empty (min 10 chars).
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      # The bundled stack is plain HTTP on localhost; use SameSite=None + Secure=true on HTTPS.
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-Lax}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_TIMEOUT: ${SESSION_TIMEOUT:-30m}
+      CONTACT_RATE_LIMIT_MAX: ${CONTACT_RATE_LIMIT_MAX:-5}
+      CONTACT_RATE_LIMIT_WINDOW_SECONDS: ${CONTACT_RATE_LIMIT_WINDOW_SECONDS:-600}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+volumes:
+  purav-mysql-data:
+    name: purav-os-mysql-data
