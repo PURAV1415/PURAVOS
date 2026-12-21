@@ -207,7 +207,7 @@ export default function ContactSection({ profile, source }: ContactSectionProps)
             </div>
 
             <p className="mt-auto pt-6 font-mono text-[11px] leading-relaxed text-dim">
-              Responses usually arrive within a day or two. Your details are only used to reply to your message.
+              Your details are only used to reply to your message.
             </p>
           </Reveal>
 
@@ -284,7 +284,7 @@ export default function ContactSection({ profile, source }: ContactSectionProps)
                     </>
                   )}
                 </button>
-                <p className="font-mono text-[11px] text-dim">Typical reply time: 1–2 days</p>
+                <p className="font-mono text-[11px] text-dim">I&apos;ll reply as soon as I can.</p>
               </div>
 
               <div aria-live="polite" className="min-h-[1px]">

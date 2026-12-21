@@ -1,4 +1,5 @@
 import { api, isCanceled } from './api';
+import { api, isCanceled } from './api';
 import type {
   Achievement,
   ContactPayload,
@@ -17,7 +18,15 @@ import {
   OFFLINE_SKILLS,
 } from '../utils/offlineSnapshot';
 
+// Embedded data for static deployment
+import profileData from '../data/profile.json';
+import skillsData from '../data/skills.json';
+import projectsData from '../data/projects.json';
+import experiencesData from '../data/experiences.json';
+import achievementsData from '../data/achievements.json';
+
 const CACHE_PREFIX = 'purav-os:cache:v1:';
+
 
 interface CacheEnvelope<T> {
   data: T;
@@ -139,18 +148,38 @@ export const publicApiDirect: PublicApi = rawApi;
 export const publicService = {
   ...rawApi,
   getProfile: (signal?: AbortSignal): Promise<Sourced<Profile>> =>
-    fetchWithFallback('profile', '/profile', isProfile, OFFLINE_PROFILE, signal),
+    fetchWithFallback('profile', '/profile', isProfile, profileData, signal),
   getSkills: (signal?: AbortSignal): Promise<Sourced<Skill[]>> =>
-    fetchWithFallback('skills', '/skills', isArrayOf<Skill>, OFFLINE_SKILLS, signal),
+    fetchWithFallback('skills', '/skills', isArrayOf<Skill>, skillsData, signal),
   getProjects: (signal?: AbortSignal): Promise<Sourced<Project[]>> =>
-    fetchWithFallback('projects', '/projects', isArrayOf<Project>, OFFLINE_PROJECTS, signal),
+    fetchWithFallback('projects', '/projects', isArrayOf<Project>, projectsData, signal),
   getExperiences: (signal?: AbortSignal): Promise<Sourced<Experience[]>> =>
-    fetchWithFallback('experiences', '/experience', isArrayOf<Experience>, OFFLINE_EXPERIENCES, signal),
+    fetchWithFallback('experiences', '/experience', isArrayOf<Experience>, experiencesData, signal),
   getAchievements: (signal?: AbortSignal): Promise<Sourced<Achievement[]>> =>
-    fetchWithFallback('achievements', '/achievements', isArrayOf<Achievement>, OFFLINE_ACHIEVEMENTS, signal),
+    fetchWithFallback('achievements', '/achievements', isArrayOf<Achievement>, achievementsData, signal),
   submitContact: async (payload: ContactPayload): Promise<string> => {
-    const response = await api.post<{ message: string }>('/contact', payload);
-    return response.data.message;
+    // For static deployment, we use Formspree to handle contact form submissions.
+    // Replace 'YOUR_FORMSPREE_FORM_ID' with your actual Formspree form ID.
+    const FORMSPREE_ENDPOINT = 'https://formspree.io/f/YOUR_FORMSPREE_FORM_ID';
+    
+    try {
+      const response = await fetch(FORMSPREE_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send message. Please try again later.');
+      }
+
+      return 'Message sent successfully!';
+    } catch (error) {
+      throw new Error(error instanceof Error ? error.message : 'Failed to send message.');
+    }
   },
 };
 

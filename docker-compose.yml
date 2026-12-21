@@ -60,10 +60,23 @@ services:
       SESSION_TIMEOUT: ${SESSION_TIMEOUT:-30m}
       CONTACT_RATE_LIMIT_MAX: ${CONTACT_RATE_LIMIT_MAX:-5}
       CONTACT_RATE_LIMIT_WINDOW_SECONDS: ${CONTACT_RATE_LIMIT_WINDOW_SECONDS:-600}
+      # Admin login throttling (in-memory, per backend instance; no account lockout).
+      LOGIN_RATE_LIMIT_MAX_FAILURES_PER_CLIENT: ${LOGIN_RATE_LIMIT_MAX_FAILURES_PER_CLIENT:-5}
+      LOGIN_RATE_LIMIT_CLIENT_WINDOW_SECONDS: ${LOGIN_RATE_LIMIT_CLIENT_WINDOW_SECONDS:-900}
+      LOGIN_RATE_LIMIT_MAX_ATTEMPTS_GLOBAL: ${LOGIN_RATE_LIMIT_MAX_ATTEMPTS_GLOBAL:-30}
+      LOGIN_RATE_LIMIT_GLOBAL_WINDOW_SECONDS: ${LOGIN_RATE_LIMIT_GLOBAL_WINDOW_SECONDS:-60}
+      # Only these proxies may supply X-Forwarded-For; Nginx overwrites it with the real client IP.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,fc00::/7}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
   frontend:
     build:
@@ -72,7 +85,8 @@ services:
         VITE_API_BASE_URL: /api
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-3000}:80"
 

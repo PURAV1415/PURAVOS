@@ -157,7 +157,7 @@ export const OFFLINE_PROJECTS: Project[] = [
       'Students preparing for competitive examinations need an organized platform to practice questions, access subject-wise content and evaluate their preparation through mock tests.',
     personalContribution:
       'Contributed to both frontend and backend development, working across the user-facing application and server-side functionality as part of the project team.',
-    technologies: ['React', 'Vite', 'TypeScript', 'Express.js', 'Prisma ORM', 'MySQL'],
+    technologies: ['React', 'Vite', 'TypeScript', 'Express.js', 'Prisma ORM', 'PostgreSQL'],
     githubUrl: 'https://github.com/PURAV1415/PREEMINENT',
     demoUrl: 'https://preeminent-drab.vercel.app',
     imageUrl: null,
@@ -206,7 +206,7 @@ export const OFFLINE_EXPERIENCES: Experience[] = [
     title: 'Full Stack Development Training',
     organization: 'HITAM',
     description:
-      'Completed practical Full Stack Development training at HITAM, focusing on Java-based backend development and modern web application architecture. Gained practical exposure to Spring Boot, REST APIs, MVC architecture, dependency injection and layered application design.',
+      'Completed practical Full Stack Development training at HITAM during semesters 2-1 and 2-2, focusing on Java-based backend development and modern web application architecture. Gained practical exposure to Spring Boot, REST APIs, MVC architecture, dependency injection and layered application design.',
     startDate: null,
     endDate: null,
     type: 'TRAINING',

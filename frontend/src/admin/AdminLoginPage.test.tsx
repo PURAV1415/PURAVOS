@@ -124,8 +124,27 @@ describe('Admin authentication flow', () => {
     expect(mockedAuth.login).toHaveBeenCalledWith('purav_admin', 'wrong-password');
     expect(screen.getByRole('heading', { name: 'Admin Sign In' })).toBeInTheDocument();
 
-    // The page copy stays accurate: only the contact form is rate limited, so login makes no such claim.
+    // The page copy stays free of static rate-limit claims; throttling is server-side and
+    // only surfaced when the API responds with 429 (see the dedicated test below).
     expect(document.body.textContent).not.toMatch(/rate[- ]?limit/i);
+  });
+
+  it('surfaces the server throttling message when sign-in is rate limited', async () => {
+    const user = userEvent.setup();
+    mockedAuth.login.mockRejectedValueOnce(apiError(429, 'Too many sign-in attempts. Please try again later.'));
+    renderAt('/admin/login');
+
+    const username = await screen.findByLabelText('Username');
+    await waitFor(() => expect(username).toBeEnabled());
+    await user.type(username, 'purav_admin');
+    await user.type(screen.getByLabelText('Password'), 'UnitTest#Pass123');
+    await user.click(screen.getByRole('button', { name: /Sign in/i }));
+
+    expect(await screen.findByTestId('login-error')).toHaveTextContent(
+      'Too many sign-in attempts. Please try again later.',
+    );
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+    expect(screen.getByRole('heading', { name: 'Admin Sign In' })).toBeInTheDocument();
   });
 
   it('toggles password visibility', async () => {
@@ -147,11 +166,11 @@ describe('Admin authentication flow', () => {
     const username = await screen.findByLabelText('Username');
     await waitFor(() => expect(username).toBeEnabled());
     await user.type(username, '  purav_admin  ');
-    await user.type(screen.getByLabelText('Password'), 'LocalDev#2026!');
+    await user.type(screen.getByLabelText('Password'), 'UnitTest#Pass123');
     await user.click(screen.getByRole('button', { name: /Sign in/i }));
 
     expect(await screen.findByRole('heading', { name: 'Welcome back, purav_admin.' })).toBeInTheDocument();
-    expect(mockedAuth.login).toHaveBeenCalledWith('purav_admin', 'LocalDev#2026!');
+    expect(mockedAuth.login).toHaveBeenCalledWith('purav_admin', 'UnitTest#Pass123');
     expect(await screen.findByText('Overview')).toBeInTheDocument();
     expect(await screen.findByText('Unread messages')).toBeInTheDocument();
   });
@@ -178,7 +197,7 @@ describe('Admin authentication flow', () => {
     const username = await screen.findByLabelText('Username');
     await waitFor(() => expect(username).toBeEnabled());
     await user.type(username, 'purav_admin');
-    await user.type(screen.getByLabelText('Password'), 'LocalDev#2026!');
+    await user.type(screen.getByLabelText('Password'), 'UnitTest#Pass123');
     await user.click(screen.getByRole('button', { name: /Sign in/i }));
 
     expect(await screen.findByTestId('login-error')).toHaveTextContent('Network Error');

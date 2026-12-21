@@ -142,7 +142,7 @@ export default function HeroSection({ profile, projectCount, onOpenTerminal, loa
               </dl>
 
               <div className="mt-6 rounded-xl border border-slate-700/50 bg-slate-950/50 p-4 font-mono text-xs leading-relaxed">
-                <p className="text-emerald-300">
+                <p className="text-sky-300">
                   <span className="text-dim">visitor@purav:~$</span> whoami
                 </p>
                 <p className="mt-1.5 text-slate-200">{profile.identity}</p>

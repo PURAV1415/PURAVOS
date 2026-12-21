@@ -26,8 +26,8 @@ public class OpenApiConfig {
 
                                 Public endpoints expose profile, skills, projects, experience, achievements
                                 and accept contact messages. Admin endpoints require an authenticated session
-                                (JSESSIONID cookie) created via POST /api/admin/auth/login and a CSRF token
-                                (X-XSRF-TOKEN header) obtained from GET /api/csrf.
+                                (PURAVOS_SESSION HttpOnly cookie) created via POST /api/admin/auth/login and a
+                                CSRF token (X-XSRF-TOKEN header) obtained from GET /api/csrf.
                                 """)
                         .contact(new Contact().name("Purav M Asher").email("puravasher1415@gmail.com"))
                         .license(new License().name("MIT")))
@@ -35,7 +35,7 @@ public class OpenApiConfig {
                         .addSecuritySchemes(SESSION_SCHEME, new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.COOKIE)
-                                .name("JSESSIONID")
+                                .name("PURAVOS_SESSION")
                                 .description("HttpOnly session cookie issued after admin login."))
                         .addSecuritySchemes(CSRF_SCHEME, new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)

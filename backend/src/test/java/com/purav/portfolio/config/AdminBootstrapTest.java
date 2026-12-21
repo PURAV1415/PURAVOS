@@ -66,6 +66,17 @@ class AdminBootstrapTest {
     }
 
     @Test
+    void examplePlaceholderPasswordSkipsBootstrap() {
+        when(adminRepository.count()).thenReturn(0L);
+        AdminBootstrap bootstrap = new AdminBootstrap(adminRepository, passwordEncoder,
+                "purav_admin", "change-me-admin-password");
+
+        bootstrap.run(new DefaultApplicationArguments());
+
+        verify(adminRepository, never()).save(any());
+    }
+
+    @Test
     void validCredentialsCreateBcryptHashedAdministrator() {
         when(adminRepository.count()).thenReturn(0L);
         AdminBootstrap bootstrap = new AdminBootstrap(adminRepository, passwordEncoder, " purav_admin ", "StrongPass#2026");

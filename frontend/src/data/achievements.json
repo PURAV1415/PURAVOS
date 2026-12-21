@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1,
+    "title": "3rd Prize – Frost AI",
+    "organization": "GDG HITAM",
+    "description": "Secured 3rd Prize in Frost AI, organized by GDG HITAM. Contributed primarily to the technical development of the team's solution.",
+    "date": null,
+    "displayOrder": 1
+  },
+  {
+    "id": 2,
+    "title": "Top 12 – HYP 7.0",
+    "organization": "HITAM — HYP 7.0",
+    "description": "Selected among the Top 12 teams out of 50 participating teams at HYP 7.0. Contributed as the team leader and technical developer.",
+    "date": null,
+    "displayOrder": 2
+  },
+  {
+    "id": 3,
+    "title": "SIH Internal Hackathon – 2024",
+    "organization": "HITAM",
+    "description": "Participated as a team leader in the Smart India Hackathon 2024 internal selection process, coordinating the team and contributing to problem analysis and solution development.",
+    "date": "2024",
+    "displayOrder": 3
+  },
+  {
+    "id": 4,
+    "title": "SIH Internal Hackathon – 2025",
+    "organization": "HITAM",
+    "description": "Participated as a team leader in the Smart India Hackathon 2025 internal selection process, contributing to problem analysis, technical planning and solution development.",
+    "date": "2025",
+    "displayOrder": 4
+  }
+]

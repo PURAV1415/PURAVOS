@@ -11,6 +11,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 /**
  * One-time first-administrator bootstrap. Credentials come exclusively from the
  * environment (ADMIN_USERNAME / ADMIN_PASSWORD). If an administrator already exists
@@ -53,8 +55,9 @@ public class AdminBootstrap implements ApplicationRunner {
                     + "Administrator bootstrap skipped.");
             return;
         }
-        if (password.length() < 10) {
-            log.warn("ADMIN_PASSWORD must be at least 10 characters long. Administrator bootstrap skipped.");
+        if (password.length() < 10 || password.toLowerCase(Locale.ROOT).startsWith("change-me")) {
+            log.warn("ADMIN_PASSWORD must be at least 10 characters long and must not use the example "
+                    + "placeholder value. Administrator bootstrap skipped.");
             return;
         }
         adminRepository.save(new Admin(trimmedUsername, passwordEncoder.encode(password), "ADMIN"));

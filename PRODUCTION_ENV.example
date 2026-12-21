@@ -1,0 +1,86 @@
+# ===========================================================================
+# PURAV.OS - production environment template (placeholders only).
+#
+# Target architecture: Vercel (frontend) + Java backend host (Render / Railway /
+# Fly.io / VM) + managed MySQL 8. Copy values into your hosting provider's
+# environment/secret manager. Never commit a filled-in copy.
+#
+# Anything in <angle-brackets> is intentionally invalid so the backend fails
+# fast instead of starting with a placeholder. Replace every value.
+# ===========================================================================
+
+# --- Backend (Java host) ------------------------------------------------
+SPRING_PROFILES_ACTIVE=prod
+SERVER_PORT=8080
+
+# Managed MySQL 8. Use TLS. Minimum: sslMode=REQUIRED (encrypted, no certificate
+# verification). Preferred when your provider's CA is trusted by the JVM:
+# sslMode=VERIFY_IDENTITY (or VERIFY_CA + trustCertificateKeyStoreUrl). Check your
+# provider's JDBC URL guidance; never use useSSL=false / sslMode=DISABLED in production.
+DB_URL=jdbc:mysql://<managed-mysql-host>:3306/<database>?sslMode=REQUIRED&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8
+DB_USERNAME=<database-user>
+DB_PASSWORD=<database-password>
+
+# Optional HikariCP pool / timeout overrides (these are the application defaults, in ms).
+# Keep maximum-pool-size within the managed MySQL connection limit (and leave headroom for
+# other clients/migrations); keep max-lifetime below the database/load-balancer idle timeout.
+DB_POOL_MAX_SIZE=10
+DB_POOL_MIN_IDLE=1
+DB_CONNECTION_TIMEOUT_MS=30000
+DB_VALIDATION_TIMEOUT_MS=5000
+DB_IDLE_TIMEOUT_MS=600000
+DB_MAX_LIFETIME_MS=1800000
+DB_INIT_FAIL_TIMEOUT_MS=1
+
+# Exact browser origin(s) of the deployed frontend (no trailing slash, no path,
+# no wildcards). Multiple origins are comma-separated. Preview deployment URLs
+# (for example *.vercel.app branch previews) are different origins and are not
+# allowed unless listed explicitly here (and rebuilt with the matching API URL).
+CORS_ALLOWED_ORIGINS=https://<your-frontend-domain>
+
+# First boot only, while the admins table is empty. Set both to your own values
+# (username 3-60 chars of letters/digits/._-; password 10+ chars). Existing admins
+# are never reset from env. Remove both from the host after bootstrapping.
+ADMIN_USERNAME=
+ADMIN_PASSWORD=
+
+# Cookies: None + Secure is required when the frontend and backend are on
+# different sites (for example *.vercel.app -> *.onrender.com). Browsers with
+# third-party-cookie blocking (Safari/iOS, Firefox strict, private windows) may
+# drop those cookies and break admin login. Recommended production setup: put the
+# frontend and backend on subdomains of one custom registrable domain (for example
+# portfolio.example.com + api.portfolio.example.com). They are then same-site, so
+# COOKIE_SAME_SITE=Lax works (keep COOKIE_SECURE=true); CORS is still required
+# because the origins differ. SESSION_TIMEOUT is the idle session timeout.
+COOKIE_SAME_SITE=None
+COOKIE_SECURE=true
+SESSION_TIMEOUT=30m
+
+# Public contact form limiter: per client address, IN-MEMORY per backend instance.
+# With N instances the effective limit is up to N x these values and resets on restart.
+CONTACT_RATE_LIMIT_MAX=5
+CONTACT_RATE_LIMIT_WINDOW_SECONDS=600
+
+# Admin login throttling: IN-MEMORY per backend instance. Per client address:
+# N failures per window (never keyed by account, so accounts cannot be locked out).
+# Instance-wide: at most N login attempts per window (caps distributed spraying).
+LOGIN_RATE_LIMIT_MAX_FAILURES_PER_CLIENT=5
+LOGIN_RATE_LIMIT_CLIENT_WINDOW_SECONDS=900
+LOGIN_RATE_LIMIT_MAX_ATTEMPTS_GLOBAL=30
+LOGIN_RATE_LIMIT_GLOBAL_WINDOW_SECONDS=60
+
+# Proxies whose X-Forwarded-For header the limiters trust. The prod profile defaults
+# to EMPTY (no proxy trusted). Set this to the exact IPs/CIDRs of the backend host's
+# reverse proxy when one is in front of the app (required for correct per-client
+# limiting and login throttling behind PaaS proxies). Wildcard /0 blocks and
+# malformed/placeholder entries are rejected at startup. The proxy must overwrite
+# incoming X-Forwarded-For headers. Leave empty only when clients connect directly.
+TRUSTED_PROXIES=<platform-proxy-cidrs>
+
+# Keep API docs private in production unless you explicitly want them public.
+API_DOCS_ENABLED=false
+JAVA_OPTS=-XX:MaxRAMPercentage=75
+
+# --- Frontend (Vercel build environment) --------------------------------
+# Public backend base URL, including /api. This is baked into the Vite build.
+VITE_API_BASE_URL=https://<your-backend-domain>/api

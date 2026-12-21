@@ -5,6 +5,7 @@ An interactive developer portfolio for **Purav M Asher**: a terminal boot experi
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4 + Framer Motion + React Router + Axios + Lucide
 - **Backend:** Java 21 + Spring Boot 4.2 + Spring MVC + Spring Data JPA / Hibernate + Spring Security + Bean Validation + Flyway + MySQL 8 + Caffeine cache + Actuator + springdoc OpenAPI
 - **Tests:** JUnit 6 (JUnit 5 API) + Mockito + MockMvc + H2 (MySQL mode), Vitest + React Testing Library + jest-dom
+- **Production docs:** [`DEPLOYMENT.md`](DEPLOYMENT.md) (step-by-step deployment), [`PRODUCTION_AUDIT.md`](PRODUCTION_AUDIT.md) (pre-deployment audit + fixes), [`PRODUCTION_ENV.example`](PRODUCTION_ENV.example) (production environment template)
 
 ---
 
@@ -55,7 +56,7 @@ An interactive developer portfolio for **Purav M Asher**: a terminal boot experi
 
 ### Backend
 
-- REST API under `/api`, Flyway migrations (`V1` schema, `V2` seed, `V3` owner-supplied content update), MySQL 8 for runtime, H2 (MySQL compatibility mode) for tests.
+- REST API under `/api`, Flyway migrations (`V1` schema, `V2` seed, `V3` owner-supplied content update, `V4` PREEMINENT database correction, `V5` training timeline clarification), MySQL 8 for runtime, H2 (MySQL compatibility mode) for tests.
 - Central `@RestControllerAdvice` error handling with a consistent JSON error body; stack traces are never included (`server.error.include-* = never`).
 - Public read endpoints cached with Spring Cache (`@Cacheable`/`@CacheEvict` on admin mutations).
 - Contact messages persisted in MySQL and listed in the admin inbox.
@@ -131,9 +132,10 @@ Prerequisites: **JDK 21**, **Maven 3.9+**, **Node.js 22+ / npm**, **MySQL 8+** (
 ### 1. Database
 
 ```powershell
+# Replace the two placeholder passwords with your own local values first.
 docker run -d --name purav-os-mysql -p 3307:3306 `
-  -e MYSQL_DATABASE=purav_os -e MYSQL_USER=purav -e MYSQL_PASSWORD=purav_dev_pw `
-  -e MYSQL_ROOT_PASSWORD=root_dev_pw mysql:8.4
+  -e MYSQL_DATABASE=purav_os -e MYSQL_USER=purav -e MYSQL_PASSWORD="replace-with-local-db-password" `
+  -e MYSQL_ROOT_PASSWORD="replace-with-local-root-password" mysql:8.4
 ```
 
 Any MySQL 8 instance works; point `DB_URL` at it. Flyway creates the schema and seeds the content automatically on first start.
@@ -145,9 +147,9 @@ cd backend
 $env:SPRING_PROFILES_ACTIVE = "dev"
 $env:DB_URL = "jdbc:mysql://localhost:3307/purav_os?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
 $env:DB_USERNAME = "purav"
-$env:DB_PASSWORD = "purav_dev_pw"
-$env:ADMIN_USERNAME = "purav_admin"
-$env:ADMIN_PASSWORD = "LocalDev#2026!"   # min 10 characters; only used while admins table is empty
+$env:DB_PASSWORD = "replace-with-local-db-password"
+$env:ADMIN_USERNAME = "replace-with-admin-username"
+$env:ADMIN_PASSWORD = "replace-with-strong-admin-password"   # min 10 chars; only used while admins table is empty
 mvn spring-boot:run
 ```
 
@@ -188,17 +190,18 @@ CORS on the backend allows `http://localhost:5173` by default (`CORS_ALLOWED_ORI
 | `DB_USERNAME` | `purav` | DB user (required in `prod`) |
 | `DB_PASSWORD` | _(empty)_ | DB password (required in `prod`) |
 | `ADMIN_USERNAME` | _(empty)_ | First-admin username (`[A-Za-z0-9._-]{3,60}`) |
-| `ADMIN_PASSWORD` | _(empty)_ | First-admin password (min 10 chars) |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins (required in `prod`) |
+| `ADMIN_PASSWORD` | _(empty)_ | First-admin password (min 10 chars; values starting with `change-me` are rejected) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated explicit `http(s)` origins; wildcards are rejected (required in `prod`) |
 | `COOKIE_SAME_SITE` | `Lax` (`None` in `prod`) | `SameSite` for session + CSRF cookies |
 | `COOKIE_SECURE` | `false` (`true` in `prod`) | `Secure` flag for session + CSRF cookies |
 | `SESSION_TIMEOUT` | `30m` | Admin session idle timeout |
 | `CONTACT_RATE_LIMIT_MAX` | `5` | Contact submissions allowed per window per client address |
 | `CONTACT_RATE_LIMIT_WINDOW_SECONDS` | `600` | Rate-limit window length |
-| `API_DOCS_ENABLED` | `true` in `prod` | Set `false` to disable Swagger UI / OpenAPI |
+| `TRUSTED_PROXIES` | loopback + private ranges | Proxies whose `X-Forwarded-For` is trusted by the contact rate limiter (comma-separated IPs/CIDRs) |
+| `API_DOCS_ENABLED` | `false` in `prod` | Set `true` to enable Swagger UI / OpenAPI (Compose local default is `true`) |
 | `JAVA_OPTS` | `-XX:MaxRAMPercentage=75` | JVM flags used by the container entrypoint |
 
-`prod` profile (`SPRING_PROFILES_ACTIVE=prod`) uses `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `CORS_ALLOWED_ORIGINS` with no defaults, so startup fails fast if they are missing.
+`prod` profile (`SPRING_PROFILES_ACTIVE=prod`) uses `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `CORS_ALLOWED_ORIGINS` with no defaults, so startup fails fast if they are missing. `API_DOCS_ENABLED` defaults to `false` in `prod`.
 
 ### Frontend
 
@@ -208,7 +211,7 @@ CORS on the backend allows `http://localhost:5173` by default (`CORS_ALLOWED_ORI
 
 ### Docker Compose
 
-See [`.env.example`](.env.example) for the full list (`MYSQL_*`, `MYSQL_PORT`, `BACKEND_PORT`, `FRONTEND_PORT`, `ADMIN_*`, `CORS_ALLOWED_ORIGINS`, `COOKIE_*`, `SESSION_TIMEOUT`, `CONTACT_RATE_LIMIT_*`, `API_DOCS_ENABLED`, `JAVA_OPTS`, `VITE_API_BASE_URL`). `.env` is git-ignored; only `.env.example` with placeholders is committed.
+See [`.env.example`](.env.example) for the full list (`MYSQL_*`, `MYSQL_PORT`, `BACKEND_PORT`, `FRONTEND_PORT`, `ADMIN_*`, `CORS_ALLOWED_ORIGINS`, `TRUSTED_PROXIES`, `COOKIE_*`, `SESSION_TIMEOUT`, `CONTACT_RATE_LIMIT_*`, `API_DOCS_ENABLED`, `JAVA_OPTS`, `VITE_API_BASE_URL`). `.env` is git-ignored; only `.env.example` with placeholders is committed. Production hosting uses [`PRODUCTION_ENV.example`](PRODUCTION_ENV.example).
 
 ---
 
@@ -216,12 +219,12 @@ See [`.env.example`](.env.example) for the full list (`MYSQL_*`, `MYSQL_PORT`, `
 
 - **Authentication:** Spring Security with an `AuthenticationManager` + `AdminUserDetailsService`; passwords stored as **BCrypt** hashes. Sessions are server-side, referenced by an **HttpOnly** cookie (`PURAVOS_SESSION`), `SameSite`/`Secure` configurable. Session fixation protection is enabled.
 - **CSRF:** cookie-based double-submit (`CookieCsrfTokenRepository.withHttpOnlyFalse()`), `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header. The SPA fetches the raw token from `GET /api/csrf`, caches it, sends it on every mutating admin/auth request, and transparently refreshes + retries once on a CSRF-related `403`. `POST /api/contact` is CSRF-exempt (no authenticated session to protect; rate-limited instead). Login and logout also go through CSRF; the token is refreshed after login/logout.
-- **Authorization:** `/api/admin/**` requires role `ADMIN`; public reads (`GET /api/profile`, `/api/skills`, `/api/projects`, `/api/projects/{slug}`, `/api/experience`, `/api/achievements`), `GET /api/csrf`, `POST /api/contact`, actuator health/info and OpenAPI/Swagger are public.
+- **Authorization:** `/api/admin/**` requires role `ADMIN`; public reads (`GET /api/profile`, `/api/skills`, `/api/projects`, `/api/projects/{slug}`, `/api/experience`, `/api/achievements`), `GET /api/csrf`, `POST /api/contact`, actuator health/info and (when `API_DOCS_ENABLED=true`) OpenAPI/Swagger are public. `prod` disables API docs by default.
 - **CORS:** restricted to `CORS_ALLOWED_ORIGINS` with credentials enabled.
-- **First-admin bootstrap:** `AdminBootstrap` creates the first administrator **only when the `admins` table is empty**. Credentials come solely from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; if missing/invalid (username pattern, password `< 10` chars) it logs a warning and skips. Existing administrators are never overwritten or reset from environment variables.
-- **No hardcoded passwords** anywhere in source; test credentials are generated inside tests.
-- **Contact rate limiting:** in-memory sliding window keyed by client address (`5` requests / `10` minutes by default) → `429` with a friendly message. Note: in-memory means it is per backend instance and resets on restart.
-- **No login rate limiting** is implemented — the login page does not claim otherwise.
+- **First-admin bootstrap:** `AdminBootstrap` creates the first administrator **only when the `admins` table is empty**. Credentials come solely from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; if missing/invalid (username pattern, password `< 10` chars or an example `change-me...` placeholder) it logs a warning and skips. Existing administrators are never overwritten or reset from environment variables.
+- **No production credentials in source**; test fixtures use test-only values against in-memory H2 (`application-test.properties`).
+- **Contact rate limiting:** in-memory sliding window keyed by client address (`5` requests / `10` minutes by default) → `429` with a friendly message. The client address is resolved by `ClientIpResolver`: `X-Forwarded-For` is honoured only when the TCP peer is in `TRUSTED_PROXIES` (loopback/private by default), and the bundled Nginx overwrites forwarding headers with the real client IP, so callers cannot bypass the limit by spoofing headers. In-memory means it is per backend instance and resets on restart.
+- **No login rate limiting** is implemented - the login page does not claim otherwise. Add throttling at the proxy/WAF for production; see [`DEPLOYMENT.md`](DEPLOYMENT.md).
 - **Error hygiene:** API errors use a uniform JSON body; stack traces/binding internals are not exposed (`server.error.include-* = never`, including in `prod`).
 
 > On first login after bootstrapping, you may want to remove `ADMIN_PASSWORD` from the environment; it is ignored once any admin exists.
@@ -274,20 +277,20 @@ Base URL: `/api`. Errors use a consistent JSON body (message + optional `fieldEr
 | `PATCH` | `/api/admin/messages/{id}/read` | Mark as read |
 | `DELETE` | `/api/admin/messages/{id}` | Delete message |
 
-Interactive docs: `/swagger-ui.html` (JSON at `/v3/api-docs`).
+Interactive docs: `/swagger-ui.html` (JSON at `/v3/api-docs`). The `prod` profile default is `API_DOCS_ENABLED=false`; enable it explicitly only if you want public API docs. The Compose local stack sets `API_DOCS_ENABLED=true` in `.env.example` for convenience.
 
 ---
 
 ## Content, seed data & placeholders
 
-- Migrations: `V1__init_schema.sql` (tables: `profiles`, `skills`, `projects`, `project_technologies`, `experiences`, `achievements`, `contact_messages`, `admins`, plus Flyway history), `V2__seed_portfolio_data.sql` (original idempotent seed, kept byte-for-byte unchanged for Flyway checksum stability) and `V3__update_portfolio_content.sql` (applies the owner-supplied final content over the V2 placeholder rows).
+- Migrations: `V1__init_schema.sql` (tables: `profiles`, `skills`, `projects`, `project_technologies`, `experiences`, `achievements`, `contact_messages`, `admins`, plus Flyway history), `V2__seed_portfolio_data.sql` (original idempotent seed, kept byte-for-byte unchanged for Flyway checksum stability) and `V3__update_portfolio_content.sql` (applies the owner-supplied final content over the V2 placeholder rows), and `V4__correct_preeminent_database.sql` (guarded update of PREEMINENT's seeded `MySQL` chip to `PostgreSQL` after inspecting its public repository), and `V5__training_timeline_clarification.sql` (records that the Full Stack Development Training took place during semesters 2-1 and 2-2; calendar dates stay `NULL`).
 - Seed data is the owner-supplied final portfolio content for the profile, all five projects (descriptions, problem statements, personal contributions, technology chips, GitHub/demo links), the four experience entries and the four achievements. No invented metrics, dates, links, project features or technologies.
-- The seed **never overwrites admin-managed content**: V2 inserts only when rows are absent (`ON DUPLICATE KEY UPDATE id = id`), and each V3 `UPDATE` is guarded by the original seeded value, so any row already edited through the admin dashboard is left untouched. Admin updates remain the source of truth afterwards.
+- The seed **never overwrites admin-managed content**: V2 inserts only when rows are absent (`ON DUPLICATE KEY UPDATE id = id`), and each V3/V4/V5 `UPDATE` is guarded by the original seeded value, so any row already edited through the admin dashboard is left untouched. Admin updates remain the source of truth afterwards.
 - `frontend/src/utils/offlineSnapshot.ts` mirrors the same seed content and is used only as the clearly labelled offline fallback (and for instant first paint).
 - SyllabusAce is pre-set as featured with the verified facts (first hackathon-winning, first deployed, ~10–15 active users, personally used); PREEMINENT is pinned last.
 - **Intentionally empty until supplied** (rendered as “not added” / initials / no date rather than invented): `profiles.photo_url` (profile photo URL), `projects.image_url` for all five projects (real screenshots), and dates for HHC Hackathon Club – Co-lead, Full Stack Development Training, 3rd Prize – Frost AI and Top 12 – HYP 7.0. The placeholder-marking UI (`Editable placeholder — …` amber dashed style and `link-not-added` chips) stays in place for any future draft entries.
-- **Technology lists were checked against the public GitHub repositories** and adjusted only where the repository differs: SyllabusAce’s repository is `PURAV1415/SyallabusAce` (the previously supplied `…/SyllabusAce` URL returns 404), and its stack is listed as Next.js, TypeScript, Genkit, Gemini API, Firebase App Hosting (only used for hosting — there is no Firebase SDK dependency in that repo), Tailwind CSS. Semantic Plagiarism Detection Agent has no public repository, so its stack is shown as supplied and remains unverified. PREEMINENT’s repository declares `postgresql` in `prisma/schema.prisma` while its README and `docker-compose.yml` use MySQL — the portfolio lists MySQL as supplied; confirm which is current.
-- **Upgrading an existing database:** no reset is needed. A database created from the earlier build already has V2 recorded; on the next backend start Flyway simply applies `V3__update_portfolio_content.sql` on top of it. (Editing V2 instead would have caused a Flyway checksum mismatch — that is why the content upgrade lives in V3.)
+- **Technology lists were checked against the public GitHub repositories** and adjusted only where the repository differs: SyllabusAce’s repository is `PURAV1415/SyallabusAce` (the previously supplied `…/SyllabusAce` URL returns 404), and its stack is listed as Next.js, TypeScript, Genkit, Gemini API, Firebase App Hosting (only used for hosting — there is no Firebase SDK dependency in that repo), Tailwind CSS. Semantic Plagiarism Detection Agent has no public repository, so its stack is shown as supplied and remains unverified. PREEMINENT’s current `prisma/schema.prisma` targets PostgreSQL (Supabase), so the portfolio lists PostgreSQL; the repository still keeps a local MySQL option (`prisma/schema.local.prisma` and `docker-compose.yml`).
+- **Upgrading an existing database:** no reset is needed. A database created from the earlier build already has V1/V2 recorded; on the next backend start Flyway applies the pending migrations (`V3__update_portfolio_content.sql`, `V4__correct_preeminent_database.sql`, `V5__training_timeline_clarification.sql`) on top of it. (Editing V2 instead would have caused a Flyway checksum mismatch — that is why the content upgrade lives in V3.)
 
 ---
 
@@ -309,10 +312,10 @@ cd backend
 mvn -B test
 ```
 
-- Unit tests: `ContactServiceTest`, `ProjectServiceTest`, `HttpUrlValidatorTest`, `AdminBootstrapTest`.
+- Unit tests: `ContactServiceTest`, `ProjectServiceTest`, `HttpUrlValidatorTest`, `AdminBootstrapTest`, `ClientIpResolverTest`, `SecurityConfigCorsTest`.
 - Persistence tests on H2 in MySQL mode using the **same Flyway migrations and seed**: `RepositoryTest`.
 - Full-stack MockMvc tests on H2: `PublicApiIntegrationTest` (public endpoints, ordering, validation, rate limit) and `AdminSecurityIntegrationTest` (auth/CSRF/session, 401/403 behaviour, CRUD + validation for every admin resource, contact → inbox flow, logout). `PortfolioApplicationTests` covers context + actuator/OpenAPI wiring.
-- **Last verified result:** `Tests run: 75, Failures: 0, Errors: 0, Skipped: 0` — `BUILD SUCCESS`.
+- **Last verified result:** `Tests run: 89, Failures: 0, Errors: 0, Skipped: 0` - `BUILD SUCCESS`.
 
 ### Frontend
 
@@ -337,11 +340,11 @@ Vitest + React Testing Library with `src/test/setup.ts` (jest-dom matchers, redu
 - `admin/AdminDashboard.test.tsx` — stats/navigation, project create/edit/validation errors/delete/cancel, skills create/delete, experience/achievements listing, message open/mark-read/detail/delete/filter, profile dirty tracking/save, sign out, 401 expiry.
 - `utils/format.test.ts` — formatting helpers + contact validation rules.
 
-**Last verified result:** `Test Files 11 passed (11)`, `Tests 95 passed (95)`; `tsc --noEmit` clean; `vite build` succeeded (see [`PROGRESS.md`](PROGRESS.md) for timings and details).
+**Last verified result:** `Test Files 11 passed (11)`, `Tests 95 passed (95)`; `tsc --noEmit` clean; `vite build` succeeded (see [`PROGRESS.md`](PROGRESS.md) for details).
 
 ### Integration smoke test
 
-The backend jar was smoke-tested against a real **MySQL 8.4** container and via `curl.exe`: Flyway V1+V2+V3 applied, all five projects seeded in the exact required order with the owner-supplied content, CSRF/login/logout flow, `403` without CSRF on admin mutations, project create/read/delete, contact `201`, message list/mark/delete, and BCrypt admin bootstrap. The Compose stack (MySQL + backend + Nginx-served frontend on `http://localhost:3000`) was also built and run, and the updated content was verified through the Nginx `/api` proxy. Details are recorded in [`PROGRESS.md`](PROGRESS.md).
+The backend jar was smoke-tested against a real **MySQL 8.4** container and via `curl.exe`: Flyway V1–V5 applied, all five projects seeded in the exact required order with the owner-supplied content, CSRF/login/logout flow, `403` without CSRF on admin mutations, project create/read/delete, contact `201`, message list/mark/delete, and BCrypt admin bootstrap. The Compose stack (MySQL + backend + Nginx-served frontend on `http://localhost:3000`) was rebuilt after the production-audit fixes with health checks, and the updated content was verified through the Nginx `/api` proxy. Details are recorded in [`PROGRESS.md`](PROGRESS.md) and [`PRODUCTION_AUDIT.md`](PRODUCTION_AUDIT.md).
 
 ---
 
@@ -351,37 +354,40 @@ The backend jar was smoke-tested against a real **MySQL 8.4** container and via 
 
 1. Provision a VM with Docker + Compose and a domain.
 2. `git clone` the repo, create `.env` from `.env.example` with strong secrets.
-3. Set `CORS_ALLOWED_ORIGINS=https://your-domain`, `FRONTEND_PORT=3000` (or bind Nginx directly on 80/443).
-4. Put a TLS-terminating reverse proxy (Caddy, Traefik, Nginx, or the cloud LB) in front of the frontend container; terminate HTTPS there and forward `/` to `frontend:80`.
-5. If TLS terminates before Nginx and cookies must be `Secure`, keep `COOKIE_SECURE=true`; for cross-site setups use `COOKIE_SAME_SITE=None`.
-6. `docker compose up -d --build`.
+3. Set `CORS_ALLOWED_ORIGINS=https://your-domain`, `FRONTEND_PORT=3000` (or bind Nginx directly on 80/443), and `COOKIE_SECURE=true` (plus `COOKIE_SAME_SITE=None` only if Nginx and the browser are cross-site).
+4. Put a TLS-terminating reverse proxy (Caddy, Traefik, Nginx, or the cloud LB) in front of the frontend container; terminate HTTPS there and forward `/` to `frontend:80`. If an external proxy sits between the browser and the bundled Nginx, configure Nginx's real-IP handling (or pass the client address in a way the bundled Nginx overwrites with `$remote_addr`) so the contact rate limiter sees real client addresses.
+5. Set `COOKIE_SAME_SITE=None` only for cross-site setups; otherwise keep `Lax`.
+6. `docker compose up -d --build`; wait for all three services to report healthy (`docker compose ps`).
 
-### Option B — split hosting (e.g. Vercel + Render/Railway + managed MySQL)
+### Option B — split hosting (Vercel frontend + Java backend host + managed MySQL)
 
-**Database:** create a managed MySQL 8 database; note host, port, database, user, password (TLS params as required by the provider, e.g. append `&useSSL=true` or `&sslMode=REQUIRED` to `DB_URL`).
+Full step-by-step instructions, environment matrices, verification commands, rotation and rollback are in [`DEPLOYMENT.md`](DEPLOYMENT.md); copy [`PRODUCTION_ENV.example`](PRODUCTION_ENV.example) as a starting template.
 
-**Backend (Render Web Service / Railway / Fly.io / VM):**
+**Database:** provision managed MySQL 8 (for example a managed cloud MySQL service). Do not assume any free tier is available. Note host, port, database, user, password and the TLS parameters required by the provider (for example append `&useSSL=true` or `&sslMode=REQUIRED` to `DB_URL`).
+
+**Backend (Java host: Render Web Service / Railway / Fly.io / VM with HTTPS):**
 
 - Build: `mvn -B -DskipTests package` (Java 21) or deploy `backend/Dockerfile`.
 - Start: `java -jar target/purav-os-backend-1.0.0.jar` (or the container).
-- Env: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS=https://<your-vercel-domain>`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (first boot only), optionally `API_DOCS_ENABLED=false`, `COOKIE_SAME_SITE=None` (default in prod), `COOKIE_SECURE=true` (default in prod).
+- Env: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS=https://<your-vercel-domain>`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (first boot only), `COOKIE_SAME_SITE=None` (default in prod), `COOKIE_SECURE=true` (default in prod), `TRUSTED_PROXIES=<platform proxy ranges>`, `API_DOCS_ENABLED=false`. `API_DOCS_ENABLED` defaults to `false` in `prod`.
 - Health check path: `/actuator/health`.
-- Ensure HTTPS is used end-to-end (the platform terminates TLS; `server.forward-headers-strategy=framework` honours `X-Forwarded-*`).
+- Ensure HTTPS is used end-to-end. The backend does not trust arbitrary `X-Forwarded-*` headers (`server.forward-headers-strategy=none`); the contact rate limiter only honours `X-Forwarded-For` from `TRUSTED_PROXIES`. Set `TRUSTED_PROXIES` to the proxy ranges of your host (or leave it empty if clients connect directly), and make sure the proxy overwrites incoming forwarding headers.
 
 **Frontend (Vercel or Netlify):**
 
 - Root directory: `frontend`; build command `npm run build`; output `dist` (Vercel config is included in `frontend/vercel.json`; Netlify picks up `frontend/public/_redirects`).
 - Env: `VITE_API_BASE_URL=https://<backend-host>/api`.
-- Cross-site cookies require `SameSite=None; Secure`, which is the `prod` default — the frontend and backend must both be served over HTTPS.
+- Cross-site cookies require `SameSite=None; Secure`, which is the `prod` default — the frontend and backend must both be served over HTTPS. `CORS_ALLOWED_ORIGINS` must list the exact frontend origin.
 
 ### Deployment checklist
 
-- [ ] Strong unique `MYSQL_*` and `ADMIN_PASSWORD` set via environment/secret manager (never committed).
-- [ ] `CORS_ALLOWED_ORIGINS` lists only your real frontend origin(s).
+- [ ] Strong unique `MYSQL_*`/`DB_*` and `ADMIN_PASSWORD` set via environment/secret manager (never committed).
+- [ ] `CORS_ALLOWED_ORIGINS` lists only your real frontend origin(s); explicit `http(s)` origins only.
 - [ ] `SPRING_PROFILES_ACTIVE=prod` so cookies are `Secure` and DB/CORS env vars are mandatory.
 - [ ] HTTPS enabled on both frontend and backend.
-- [ ] `API_DOCS_ENABLED=false` if you do not want public Swagger UI.
-- [ ] After the first admin is bootstrapped, rotate/remove `ADMIN_PASSWORD` from runtime env if your platform supports it.
+- [ ] `API_DOCS_ENABLED=false` (the `prod` default) unless you explicitly want public Swagger UI.
+- [ ] `TRUSTED_PROXIES` matches the backend host's proxy ranges.
+- [ ] After the first admin is bootstrapped, remove `ADMIN_PASSWORD` from runtime env if your platform supports it.
 - [ ] Remaining gaps added from `/admin` when available: profile photo URL, project screenshots, and the four unconfirmed dates (HHC Co-lead, Full Stack Development Training, Frost AI, HYP 7.0).
 
 ---

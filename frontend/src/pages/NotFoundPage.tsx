@@ -16,7 +16,7 @@ export default function NotFoundPage() {
             <span className="ml-2 font-mono text-[11px] tracking-wider text-dim">purav.os — error</span>
           </div>
           <div className="p-6 font-mono text-sm leading-relaxed sm:p-8">
-            <p className="text-emerald-300">
+            <p className="text-sky-300">
               <span className="text-dim">visitor@purav:~$</span> cd /requested-page
             </p>
             <p className="mt-3 text-rose-300">bash: cd: /requested-page: No such file or directory</p>
@@ -27,7 +27,7 @@ export default function NotFoundPage() {
               <span className="text-dim">#</span> This route does not exist in PURAV.OS. It may have been moved, or the
               link was mistyped.
             </p>
-            <p className="mt-4 flex items-center gap-2 text-emerald-300">
+            <p className="mt-4 flex items-center gap-2 text-sky-300">
               <SquareTerminal className="h-4 w-4" aria-hidden="true" />
               visitor@purav:~$<span className="terminal-cursor relative inline-block h-4 w-2 translate-y-0.5" aria-hidden="true" />
             </p>

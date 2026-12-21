@@ -31,7 +31,10 @@ public class AdminAuthController {
     @PostMapping("/login")
     @Operation(summary = "Log in and start an administrator session",
             description = "Requires a valid CSRF token in the X-XSRF-TOKEN header. On success a new "
-                    + "JSESSIONID session is issued and the CSRF token is rotated.")
+                    + "PURAVOS_SESSION HttpOnly session cookie is issued and the CSRF token is rotated. "
+                    + "Repeated failures from one client address or an instance-wide burst of attempts are "
+                    + "temporarily throttled with 429 and a Retry-After header; limits expire automatically "
+                    + "and never lock an account.")
     @SecurityRequirement(name = OpenApiConfig.CSRF_SCHEME)
     public AdminUserDto login(@Valid @RequestBody LoginRequest request,
                               HttpServletRequest httpRequest,

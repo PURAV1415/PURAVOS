@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "title": "NSS Vice President",
+    "organization": "National Service Scheme (NSS)",
+    "description": "Served as Vice President of the National Service Scheme, contributing to student leadership, volunteer coordination and the planning and execution of student-oriented initiatives. Worked with fellow student representatives to support organizational activities and encourage student participation.",
+    "startDate": "2025",
+    "endDate": "2026",
+    "type": "LEADERSHIP",
+    "displayOrder": 1
+  },
+  {
+    "id": 2,
+    "title": "SSG Student Coordinator – CSE",
+    "organization": "SSG",
+    "description": "Served as the Student Coordinator for the Computer Science and Engineering department. Helped coordinate communication between students and faculty, supported student-related activities and contributed to departmental coordination and academic initiatives.",
+    "startDate": "2025",
+    "endDate": "2026",
+    "type": "LEADERSHIP",
+    "displayOrder": 2
+  },
+  {
+    "id": 3,
+    "title": "HHC Hackathon Club – Co-lead",
+    "organization": "HITAM Hackathon Club (HHC)",
+    "description": "Contributed to the leadership and activities of the HITAM Hackathon Club, supporting hackathon planning, team coordination, technical collaboration and student participation in innovation-focused events.",
+    "startDate": null,
+    "endDate": null,
+    "type": "LEADERSHIP",
+    "displayOrder": 3
+  },
+  {
+    "id": 4,
+    "title": "Full Stack Development Training",
+    "organization": "HITAM",
+    "description": "Completed practical Full Stack Development training at HITAM during semesters 2-1 and 2-2, focusing on Java-based backend development and modern web application architecture. Gained practical exposure to Spring Boot, REST APIs, MVC architecture, dependency injection and layered application design.",
+    "startDate": null,
+    "endDate": null,
+    "type": "TRAINING",
+    "displayOrder": 4
+  }
+]

@@ -106,7 +106,10 @@ public class ContactService {
                 timestamps.pollFirst();
             }
             if (timestamps.size() >= maxRequests) {
-                throw new RateLimitExceededException("Too many messages sent from this address. Please try again later.");
+                long retryAfterSeconds = Math.max(1L,
+                        (timestamps.peekFirst() + windowMillis - now + 999L) / 1000L);
+                throw new RateLimitExceededException(
+                        "Too many messages sent from this address. Please try again later.", retryAfterSeconds);
             }
             timestamps.addLast(now);
         }

@@ -3,6 +3,7 @@ package com.purav.portfolio.controller;
 import com.jayway.jsonpath.JsonPath;
 import com.purav.portfolio.entity.ContactMessage;
 import com.purav.portfolio.repository.ContactMessageRepository;
+import com.purav.portfolio.security.LoginRateLimiter;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,9 +54,12 @@ class AdminSecurityIntegrationTest {
     private ContactMessageRepository contactMessageRepository;
     @Autowired
     private CacheManager cacheManager;
+    @Autowired
+    private LoginRateLimiter loginRateLimiter;
 
     @BeforeEach
     void clearCaches() {
+        loginRateLimiter.reset();
         cacheManager.getCacheNames().forEach(name -> {
             var cache = cacheManager.getCache(name);
             if (cache != null) {
@@ -222,6 +226,61 @@ class AdminSecurityIntegrationTest {
 
         mockMvc.perform(get("/api/admin/auth/me").session(new MockHttpSession()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginRotatesSessionIdAndInvalidatesPreLoginSession() throws Exception {
+        MockHttpSession preLogin = new MockHttpSession();
+        String preLoginId = preLogin.getId();
+        CsrfPair csrf = fetchCsrf(preLogin);
+
+        MvcResult result = mockMvc.perform(withCsrf(post("/api/admin/auth/login"), csrf)
+                        .session(preLogin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(credentials(ADMIN_USERNAME, ADMIN_PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        mockMvc.perform(get("/api/admin/auth/me").session(preLogin))
+                .andExpect(status().isUnauthorized());
+        MockHttpSession authenticated = (MockHttpSession) result.getRequest().getSession(false);
+        assertThat(authenticated).isNotNull().isNotSameAs(preLogin);
+        assertThat(authenticated.getId()).isNotEqualTo(preLoginId);
+        assertThat(authenticated.isInvalid()).isFalse();
+
+        mockMvc.perform(get("/api/admin/auth/me").session(authenticated))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(ADMIN_USERNAME));
+    }
+
+    @Test
+    void concurrentAdminSessionsAreIndependentAndLogoutOnlyEndsTheCurrentSession() throws Exception {
+        MockHttpSession first = login();
+        MockHttpSession second = login();
+        assertThat(first.getId()).isNotEqualTo(second.getId());
+
+        mockMvc.perform(get("/api/admin/auth/me").session(first))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/auth/me").session(second))
+                .andExpect(status().isOk());
+
+        CsrfPair secondCsrf = fetchCsrf(second);
+        MvcResult logout = mockMvc.perform(withCsrf(post("/api/admin/auth/logout"), secondCsrf).session(second))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(second.isInvalid()).isTrue();
+        Cookie clearedCsrf = logout.getResponse().getCookie("XSRF-TOKEN");
+        assertThat(clearedCsrf).isNotNull();
+        assertThat(clearedCsrf.getMaxAge()).isZero();
+
+        // The logged-out session can no longer authenticate, while the other concurrent
+        // session for the same administrator remains valid.
+        mockMvc.perform(get("/api/admin/auth/me").session(new MockHttpSession()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/auth/me").session(first))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(ADMIN_USERNAME));
     }
 
     // ------------------------------------------------------------------

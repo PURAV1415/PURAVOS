@@ -95,7 +95,9 @@ class PublicApiIntegrationTest {
                 .andExpect(jsonPath("$[1].demoUrl").doesNotExist())
                 .andExpect(jsonPath("$[3].personalContribution").value(containsString("Collaborated with a team")))
                 .andExpect(jsonPath("$[4].name").value("PREEMINENT"))
-                .andExpect(jsonPath("$[4].featured").value(false));
+                .andExpect(jsonPath("$[4].featured").value(false))
+                .andExpect(jsonPath("$[4].technologies", hasSize(6)))
+                .andExpect(jsonPath("$[4].technologies[5]").value("PostgreSQL"));
     }
 
     @Test
@@ -120,7 +122,9 @@ class PublicApiIntegrationTest {
                 .andExpect(jsonPath("$", hasSize(4)))
                 .andExpect(jsonPath("$[0].title").value("NSS Vice President"))
                 .andExpect(jsonPath("$[0].type").value("LEADERSHIP"))
-                .andExpect(jsonPath("$[3].type").value("TRAINING"));
+                .andExpect(jsonPath("$[3].type").value("TRAINING"))
+                .andExpect(jsonPath("$[3].description").value(containsString("semesters 2-1 and 2-2")))
+                .andExpect(jsonPath("$[3].startDate").doesNotExist());
 
         mockMvc.perform(get("/api/achievements"))
                 .andExpect(status().isOk())

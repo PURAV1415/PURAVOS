@@ -1,0 +1,18 @@
+{
+  "id": 1,
+  "name": "Purav M Asher",
+  "headline": "Developer. Explorer. Problem Solver.",
+  "identity": "Computer Science Engineering Student | Developer | Explorer | Problem Solver",
+  "tagline": "Passionate to learn new things and a constant explorer of new destinations.",
+  "heroDescription": "I build software that turns repetitive tasks into simpler, smarter experiences.",
+  "philosophy": "I believe that almost every repetitive, time-consuming manual task has an opportunity to be simplified through technology.",
+  "aboutText": "My curiosity about technology started with video games like Contra and GTA Vice City. I became interested in understanding how computers work, how software is built, and how technology communicates with the world. Over time, that curiosity developed into an interest in building applications that simplify everyday tasks and solve practical problems.",
+  "education": "Third Year Computer Science Engineering Student",
+  "college": "Hyderabad Institute of Technology and Management (HITAM)",
+  "location": "Hyderabad, India",
+  "email": "puravasher1415@gmail.com",
+  "githubUrl": "https://github.com/PURAV1415",
+  "linkedinUrl": "https://www.linkedin.com/in/purav-m-asher-8807b9325/",
+  "photoUrl": null,
+  "updatedAt": "seed-snapshot-v2"
+}
